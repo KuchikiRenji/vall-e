@@ -1,95 +1,139 @@
+# VALL-E: Zero-Shot Text-to-Speech | PyTorch Implementation
+
 <p align="center">
-<img src="./vall-e.png" width="500px"></img>
+<img src="./vall-e.png" width="500px" alt="VALL-E neural codec language model for text-to-speech synthesis"></img>
 </p>
 
-# VALL-E
-
-An unofficial PyTorch implementation of [VALL-E](https://valle-demo.github.io/), based on the [EnCodec](https://github.com/facebookresearch/encodec) tokenizer.
+**Unofficial PyTorch implementation of VALL-E** — a neural codec language model for zero-shot text-to-speech (TTS) and voice cloning. Train and synthesize natural speech from text using a single 3-second reference audio sample.
 
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/enhuiz)
 
-## Get Started
+---
 
-> A toy Google Colab example: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1wEze0kQ0gt9B3bQmmbtbSXCoCTpq5vg-?usp=sharing).
-> Please note that this example overfits a single utterance under the `data/test` and is not usable.
-> The pretrained model is yet to come. 
+## What is VALL-E?
 
-### Requirements
+**VALL-E** (Neural Codec Language Models) is a zero-shot text-to-speech synthesizer from Microsoft Research. Given a short audio prompt of a speaker, it can generate high-quality speech that matches the speaker's voice from arbitrary text — enabling **voice cloning** and **personalized TTS** without fine-tuning. This repository provides an open-source PyTorch reimplementation based on the [EnCodec](https://github.com/facebookresearch/encodec) neural audio codec.
 
-Since the trainer is based on [DeepSpeed](https://github.com/microsoft/DeepSpeed#requirements), you will need to have a GPU that DeepSpeed has developed and tested against, as well as a CUDA or ROCm compiler pre-installed to install this package.
+**Keywords:** text-to-speech, TTS, zero-shot TTS, voice cloning, neural codec, speech synthesis, VALL-E, PyTorch, EnCodec, autoregressive, non-autoregressive
 
-### Install
+---
 
-```
+## Features
+
+- **Zero-shot text-to-speech** — Generate speech in a target voice from a single reference utterance
+- **AR + NAR models** — Autoregressive (AR) and non-autoregressive (NAR) transformer architectures
+- **EnCodec tokenizer** — Uses Facebook's EnCodec for neural audio quantization
+- **DeepSpeed training** — Scalable training with DeepSpeed
+- **Synthesis CLI** — Command-line interface for inference and voice cloning
+
+---
+
+## Requirements
+
+This trainer uses [DeepSpeed](https://github.com/microsoft/DeepSpeed#requirements). You need:
+
+- A GPU supported by DeepSpeed
+- CUDA or ROCm compiler installed
+
+---
+
+## Installation
+
+Install from GitHub:
+
+```bash
 pip install git+https://github.com/enhuiz/vall-e
 ```
 
-Or you may clone by:
+Or clone with submodules:
 
-```
+```bash
 git clone --recurse-submodules https://github.com/enhuiz/vall-e.git
 ```
 
-Note that the code is only tested under `Python 3.10.7`.
+> **Note:** Tested with Python 3.10.7.
 
-### Train
+---
 
-1. Put your data into a folder, e.g. `data/your_data`. Audio files should be named with the suffix `.wav` and text files with `.normalized.txt`.
+## Quick Start: Train Your Own VALL-E Model
 
-2. Quantize the data:
+### 1. Prepare Data
 
-```
+Place your data in a folder (e.g. `data/your_data`):
+
+- Audio files: `.wav` suffix
+- Text files: `.normalized.txt` suffix
+
+### 2. Quantize Audio
+
+```bash
 python -m vall_e.emb.qnt data/your_data
 ```
 
-3. Generate phonemes based on the text:
+### 3. Generate Phonemes (G2P)
 
-```
+```bash
 python -m vall_e.emb.g2p data/your_data
 ```
 
-4. Customize your configuration by creating `config/your_data/ar.yml` and `config/your_data/nar.yml`. Refer to the example configs in `config/test` and `vall_e/config.py` for details. You may choose different model presets, check `vall_e/vall_e/__init__.py`.
+### 4. Configure Training
 
-5. Train the AR or NAR model using the following scripts:
+Create `config/your_data/ar.yml` and `config/your_data/nar.yml`. See `config/test` and `vall_e/config.py` for examples. Model presets (e.g. `ar-quarter`, `ar-half`, `ar`) are in `vall_e/vall_e/__init__.py`.
 
-```
+### 5. Train AR or NAR Model
+
+```bash
 python -m vall_e.train yaml=config/your_data/ar_or_nar.yml
 ```
 
-You may quit your training any time by just typing `quit` in your CLI. The latest checkpoint will be automatically saved.
+Type `quit` in the CLI to stop; the latest checkpoint is saved automatically.
 
-### Export
+---
 
-Both trained models need to be exported to a certain path. To export either of them, run:
+## Export Trained Models
 
-```
+Export AR or NAR checkpoints:
+
+```bash
 python -m vall_e.export zoo/ar_or_nar.pt yaml=config/your_data/ar_or_nar.yml
 ```
 
-This will export the latest checkpoint.
+---
 
-### Synthesis
+## Synthesis (Text-to-Speech / Voice Cloning)
 
-```
+Run zero-shot TTS with a reference audio file:
+
+```bash
 python -m vall_e <text> <ref_path> <out_path> --ar-ckpt zoo/ar.pt --nar-ckpt zoo/nar.pt
 ```
 
-## TODO
+---
 
-- [x] AR model for the first quantizer
+## Colab Demo
+
+> [Open in Google Colab](https://colab.research.google.com/drive/1wEze0kQ0gt9B3bQmmbtbSXCoCTpq5vg-?usp=sharing) — toy example that overfits a single utterance under `data/test`. Not for production. Pretrained checkpoints coming later.
+
+---
+
+## Roadmap
+
+- [x] AR model for first quantizer
 - [x] Audio decoding from tokens
-- [x] NAR model for the rest quantizers
-- [x] Trainers for both models
-- [x] Implement AdaLN for NAR model.
-- [x] Sample-wise quantization level sampling for NAR training.
-- [ ] Pre-trained checkpoint and demos on LibriTTS
+- [x] NAR model for remaining quantizers
+- [x] Trainers for AR and NAR
+- [x] AdaLN for NAR model
+- [x] Sample-wise quantization level sampling for NAR training
 - [x] Synthesis CLI
+- [ ] Pre-trained checkpoint and demos on LibriTTS
 
-## Notice
+---
 
-- [EnCodec](https://github.com/facebookresearch/encodec) is licensed under CC-BY-NC 4.0. If you use the code to generate audio quantization or perform decoding, it is important to adhere to the terms of their license.
+## License & Citations
 
-## Citations
+**EnCodec** is licensed under [CC-BY-NC 4.0](https://github.com/facebookresearch/encodec). If you use this code for audio quantization or decoding, comply with their license.
+
+**VALL-E (Microsoft):**
 
 ```bibtex
 @article{wang2023neural,
@@ -100,6 +144,8 @@ python -m vall_e <text> <ref_path> <out_path> --ar-ckpt zoo/ar.pt --nar-ckpt zoo
 }
 ```
 
+**EnCodec (Meta):**
+
 ```bibtex
 @article{defossez2022highfi,
   title={High Fidelity Neural Audio Compression},
@@ -108,3 +154,9 @@ python -m vall_e <text> <ref_path> <out_path> --ar-ckpt zoo/ar.pt --nar-ckpt zoo
   year={2022}
 }
 ```
+
+---
+
+## Related Keywords
+
+text-to-speech · TTS · zero-shot TTS · voice cloning · VALL-E · neural codec · speech synthesis · PyTorch · EnCodec · zero-shot speech · voice synthesis
